@@ -1,13 +1,3 @@
----
-kind: "project_knowledge"
-category: "external_dependency"
-title: "tkinter"
-name: "tkinter"
-slug: "tkinter"
-scopes: ["**"]
-updated_at: "2026-10-08"
----
-
 # tkinter
 
 tkinter 是 Python 标准库内置的 GUI 框架，无需单独安装。本项目通过 `import tkinter as tk` 与 `from tkinter import ttk, scrolledtext, messagebox` 引入，用于构建抢课工具的桌面界面，包括选课信息输入、时间设置、抢课控制与日志显示。

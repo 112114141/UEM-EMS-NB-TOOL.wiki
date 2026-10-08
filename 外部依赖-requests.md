@@ -1,13 +1,3 @@
----
-kind: "project_knowledge"
-category: "external_dependency"
-title: "requests"
-name: "requests"
-slug: "requests"
-scopes: ["**"]
-updated_at: "2026-10-08"
----
-
 # requests
 
 Python 第三方 HTTP 客户端库，用于与教务系统交互的全链路网络通信：校准服务器时间、检查 Cookie 有效性、探测选课接口、查询课程列表、提交选课请求。本项目未声明版本（无 requirements.txt），直接使用系统安装的 requests。

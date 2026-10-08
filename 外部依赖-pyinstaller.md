@@ -1,13 +1,3 @@
----
-kind: "project_knowledge"
-category: "external_dependency"
-title: "PyInstaller"
-name: "pyinstaller"
-slug: "pyinstaller"
-scopes: ["**"]
-updated_at: "2026-10-08"
----
-
 # PyInstaller
 
 PyInstaller 是一个 Python 打包工具，可将 Python 程序及其依赖打包成独立的可执行文件（exe / 二进制），使最终用户无需安装 Python 环境即可运行。本项目用它将 `main.py` 打包成单文件可执行程序，供 Windows 与 macOS 双平台分发。
