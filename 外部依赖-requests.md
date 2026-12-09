@@ -1,23 +1,11 @@
 # requests
 
-Python 第三方 HTTP 客户端库，用于与教务系统交互的全链路网络通信：校准服务器时间、检查 Cookie 有效性、探测选课接口、查询课程列表、提交选课请求。本项目未声明版本（无 requirements.txt），直接使用系统安装的 requests。
+requests 是本项目唯一的第三方 HTTP 客户端依赖，用于以纯接口调用的方式访问正方教务系统（base_url 默认 `https://jw.cidp.edu.cn`），完成登录态校验、课程检索、选课提交等选课相关请求，替代笨重的浏览器自动化方案。
 
 ## 集成方式
 
-- **导入**：`grab_core.py:1` 顶部 `import requests`，作为唯一网络依赖。
-- **会话复用**：`GrabCore.__init__`（`grab_core.py:14`）创建 `requests.Session()`，整个抢课生命周期复用同一会话，保持底层 TCP 连接池，减少握手开销。
-- **请求方法**：全部通过 `self.session` 发起，涵盖 GET 与 POST：
-  | 方法 | 用途 | 位置 |
-  | --- | --- | --- |
-  | `session.get` | 校准时间 / 检查 Cookie / 探测接口 | `grab_core.py:36,49,67` |
-  | `session.post` | 查询课程 / 提交选课 | `grab_core.py:113,183` |
-- **无封装层**：未对 requests 做二次封装，直接在业务方法内调用，异常由各方法内 `try/except` 捕获后返回布尔或默认值。
+项目通过 `requests.Session()` 创建并复用会话对象（`grab_core.py:14`），使 Cookie 与连接在多次请求间自动保持。会话初始化时即写入 `Cookie` 与 `User-Agent` 请求头（`grab_core.py:15`）。所有与教务系统的交互均通过 `session.get` / `session.post` 完成：如校准服务器时间的 `GET /`（`grab_core.py:45`）、携带 `X-Requested-With` 与 `Referer` 的选课初始化 POST（`grab_core.py:70`）、以及搜索课程与提交选课时携带表单数据的 POST（`grab_core.py:228`）。请求统一附带超时参数，常规请求 5 秒、抢课关键请求收紧到 3 秒，避免网络异常时长时间阻塞。
 
 ## 配置要点
 
-- **User-Agent 伪装**：`grab_core.py:16-20` 将请求头设为 Chrome 120 桌面端 UA，规避教务系统对非浏览器流量的拦截。
-- **Cookie 注入**：`grab_core.py:15` 通过 `session.headers['Cookie']` 写入用户提供的登录 Cookie，后续所有请求自动携带。
-- **超时控制**：GET 探测类请求 `timeout=5`，POST 选课提交 `timeout=3`（`grab_core.py:183`），兼顾响应等待与抢课时效。
-- **重定向跟踪**：`check_cookie` 与 `detect_apis` 显式设置 `allow_redirects=True`（`grab_core.py:51,68`），通过 `resp.url` 判断是否被重定向至登录页以识别 Cookie 失效。
-- **响应解析**：优先 `resp.json()`，失败时回退正则提取 JSON 片段再 `json.loads`（`grab_core.py:126-134`），兼容教务系统非标准响应体。
-- **并发安全**：`_rush` 通过 `ThreadPoolExecutor(max_workers=5)` 并发提交选课，多个线程共享同一 `Session`，依赖 requests Session 的线程安全特性。
+请求头需显式设置：`Cookie` 去除换行与制表符后写入（`grab_core.py:15`），异步接口需带 `X-Requested-With: XMLHttpRequest`（`grab_core.py:71`），并设置对应页面的 `Referer`，否则教务系统可能拒绝请求。响应需手动指定 `resp.encoding = 'utf-8'`（`grab_core.py:149`）以保证中文内容正确解码；对返回文本需先行清洗 BOM 与空白，并识别 `logintimeout` 等字符串（`grab_core.py:78`）判定登录过期，而非仅依赖 HTTP 状态码，从而触发重新授权提示。

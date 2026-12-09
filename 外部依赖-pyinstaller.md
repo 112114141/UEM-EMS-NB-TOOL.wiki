@@ -1,20 +1,15 @@
 # PyInstaller
 
-PyInstaller 是一个 Python 打包工具，可将 Python 程序及其依赖打包成独立的可执行文件（exe / 二进制），使最终用户无需安装 Python 环境即可运行。本项目用它将 `main.py` 打包成单文件可执行程序，供 Windows 与 macOS 双平台分发。
+PyInstaller 是本项目的打包工具，负责将 Python 源码（入口 `main.py`）连同依赖打包为免安装的单文件 Windows 可执行程序 `NB-TOOL.exe`，用户双击即可运行，无需预装 Python 或任何依赖。
 
 ## 集成方式
 
-本项目通过两条路径使用 PyInstaller：
-
-1. **本地打包**（`build.bat`）：先 `pip install pyinstaller -q` 安装工具，再执行 `pyinstaller --onefile --windowed --name 教务抢课 main.py`，产物为 `dist\教务抢课.exe`，脚本随后校验产物是否存在并提示结果。
-
-2. **CI/CD 打包**（`.github/workflows/build.yml`）：在 `Build Release` 工作流中，通过 matrix 策略并行构建 Windows（`windows-latest`）与 macOS（`macos-latest`）两个平台。安装依赖 `pip install requests PyYaml pyinstaller` 后，执行 `pyinstaller --onefile --windowed --name "${{ matrix.artifact }}" main.py`，产物 `dist/${{ matrix.artifact }}` 通过 `svenstaro/upload-release-action@v2` 上传到 GitHub Release。
+通过命令行 `pyinstaller --onefile --windowed --name "NB-TOOL" main.py` 完成打包。本地打包脚本 `build.bat` 与 CI 工作流 `.github/workflows/build.yml` 均使用完全相同的参数，先执行 `pip install requests pyinstaller` 安装依赖，再调用上述命令生成产物。
 
 ## 配置要点
 
-- **`--onefile`**：将所有依赖打包进单个可执行文件，分发便捷，但启动略慢（需解压临时目录）。
-- **`--windowed`**：GUI 模式，不弹出控制台窗口，适合 tkinter 等图形界面程序；本项目 UI 基于 tkinter，故必须使用此选项。
-- **`--name`**：指定产物名称。本地打包固定为 `教务抢课`；CI/CD 中通过 matrix 变量 `${{ matrix.artifact }}` 动态命名，Windows 产物为 `NB-TOOL.exe`，macOS 产物为 `NB-TOOL-mac`。
-- **入口点**：统一为 `main.py`。
-- **Python 版本**：CI/CD 中通过 `actions/setup-python@v5` 固定使用 Python 3.12。
-- **产物路径**：PyInstaller 默认输出到 `dist/` 目录，CI/CD 从该目录上传至 Release。
+- `--onefile`：将全部代码与依赖打包为单个 exe 文件；
+- `--windowed`：以无控制台窗口的 GUI 模式运行；
+- `--name "NB-TOOL"`：指定产物名称为 `NB-TOOL`；
+- `main.py`：打包入口脚本；
+- 产物路径为 `dist/NB-TOOL.exe`，本地脚本检查该文件判断是否打包成功，CI 则将其上传至 GitHub Release。

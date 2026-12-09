@@ -1,20 +1,11 @@
 # tkinter
 
-tkinter 是 Python 标准库内置的 GUI 框架，无需单独安装。本项目通过 `import tkinter as tk` 与 `from tkinter import ttk, scrolledtext, messagebox` 引入，用于构建抢课工具的桌面界面，包括选课信息输入、时间设置、抢课控制与日志显示。
+本项目使用 Python 标准库 tkinter 构建抢课工具的桌面图形界面，在 `ui.py` 中通过 `import tkinter as tk` 与 `from tkinter import ttk, scrolledtext, messagebox` 引入，作为零额外依赖的 GUI 方案，负责承载 Cookie 输入、课程列表展示、抢课控制与日志输出等全部交互。
 
 ## 集成方式
 
-- **入口**：`main.py` 实例化 `GrabUI` 并调用 `run()`，内部执行 `self.root.mainloop()` 启动事件循环。
-- **主窗口**：`GrabUI.__init__` 中通过 `tk.Tk()` 创建根窗口，设置标题、固定尺寸 `680x700`、`resizable(False, False)` 禁止拉伸，并调用 `_center_window()` 居中显示。
-- **控件选型**：统一使用 ttk 主题控件（`ttk.LabelFrame`/`ttk.Entry`/`ttk.Spinbox`/`ttk.Button`）保证跨平台外观一致；Cookie 输入用 `tk.Text` + `ttk.Scrollbar` 实现横向滚动多行文本；日志区用 `scrolledtext.ScrolledText`。
-- **布局**：pack 与 grid 混用——顶层框架用 pack 纵向排列，框架内部用 grid 对齐标签与输入控件。
-- **状态绑定**：`tk.StringVar` 绑定状态标签，通过 `set()` 实时更新抢课状态文案。
+界面入口为 `GrabUI` 类，构造函数中创建 `tk.Tk()` 作为主窗口并设置标题、尺寸与最小尺寸（ui.py:26），随后调用 `_build_ui` 完成布局、`_center_window` 实现居中显示。布局以 `ttk` 控件为主：`ttk.LabelFrame` 划分「选课信息」「课程列表」等功能区块，`ttk.Entry` 接收日期与时间输入，`ttk.Button` 触发验证、拉取、刷新余量、开始抢课等动作，`ttk.Treeview` 承载课程表格（ui.py:121）；日志区使用 `scrolledtext.ScrolledText` 提供一个带滚动条的只读文本框（ui.py:197）；提示与确认统一通过 `messagebox` 的 `showwarning`、`showerror`、`askyesno` 弹窗完成。因网络请求等耗时操作在后台线程执行，线程不能直接操作控件，故所有 UI 更新均通过 `root.after(0, ...)` 回调切回主线程执行（ui.py:324），保证 tkinter 的单线程安全约束。
 
 ## 配置要点
 
-- **字体适配**：`_font()` 与 `_mono_font()` 依据 `platform.system()` 切换——macOS 用 `PingFang SC`/`Menlo`，Windows 用 `微软雅黑`/`Consolas`，避免乱码。
-- **跨线程 UI 更新**：抢课逻辑在独立 `threading.Thread`（daemon=True）中运行，通过 `self.root.after(0, callback)` 将日志写入与按钮状态变更调度回主线程，避免直接操作控件引发线程安全问题。
-- **日志着色与限流**：`ScrolledText` 通过 `tag_config` 定义 success/error/warning/info 四种前景色，`append_log` 按消息内容匹配标签；超过 500 行自动截断旧日志防止内存膨胀。
-- **输入校验**：`messagebox.showwarning` 在 Cookie、课程名为空或时间格式错误时弹出提示并中断启动。
-- **Spinbox 只读**：年月日时分秒均设 `state='readonly'`，限定取值范围（`from_`/`to`），避免非法输入。
-- **超链接标签**：水印用 `tk.Label` + `bind('<Button-1>')` + `webbrowser.open` 实现可点击链接。
+字体通过工具函数集中管理：`_font` 依据 `platform.system()` 判断平台，Windows 使用「微软雅黑」、macOS 使用「PingFang SC」，并支持粗体、下划线样式（ui.py:10）；`_mono_font` 为日志区选择等宽字体，Windows 用「Consolas」、macOS 用「Menlo」（ui.py:20）。日志着色通过 `ScrolledText.tag_config` 定义语义标签：`success` 绿色、`error` 红色、`warning` 橙色、`info` 蓝色（ui.py:203），追加日志时按级别套用对应 tag 实现分色显示。窗口尺寸在 `_center_window` 中根据屏幕分辨率自适应计算（约屏宽 72%、屏高 88%，并夹在 760×620 至 920×880 之间）后居中。`Treeview` 通过 `columns` 定义勾选、课序号、教学班、余量、容量等列并逐一 `column` 配置宽度与对齐；同时用 `tag_configure('sel_row', ...)` 为已勾选行设置浅绿背景高亮（ui.py:139），提升可读性。
